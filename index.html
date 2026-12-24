@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<!--
+This is a template student's can copy to get started on their JavaScript Challenge
+-->
+<html>
+    <head>
+        <title>Diep JS Culm</title>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <style>
+            canvas {
+                padding-left: 0;
+                padding-right: 0;
+                margin-left: auto;
+                margin-right: auto;
+                display: block;
+                width: 800px;
+            }
+
+            p {
+                text-align:center;
+                font-family:'Arial';
+                font-size: larger;
+                font-style: oblique;
+                font-weight: bold;
+            }
+        </style>
+    </head>
+    <body>
+        <div>
+
+
+        </div>
+
+        <canvas id="canvas" width="800" height="600" style= "border:1px white" tabindex="1"></canvas>
+
+
+        <script>
+
+            //======================GLOBAL VARIABLES============================
+            //can be used in all functions
+
+            //these ones are used for drawing
+            var drawer; //the thing we draw on 
+            var WIDTH; //canvas size
+            var HEIGHT;
+            var p1X;
+            var p2X;
+            var p1Y;
+            var p2Y;
+            var objX;
+            var objY;
+            var p1Speed;
+            var p2Speed;
+            var objSpX = Math.random() * 4;
+            var objSpY = Math.random() * 4;
+            var scP1;
+            var scP2;
+            var gameStage = 0;
+            var width1;
+            var width2;
+            var height1;
+            var height2;
+            var size1;
+            var size2;
+            var torActive = false;
+            var torTimer;
+            var mushActive = false;
+            var mushTimer;
+            var torX = 0;
+            var torY;
+            var mushY;
+            var mushX;
+
+
+            const img = new Image();
+            img.src = 'graphics2/1.png';
+            const img2 = new Image();
+            img2.src = 'graphics2/2.png';
+            const img3 = new Image();
+            img3.src = 'graphics2/3.png';
+            const crown = new Image();
+            crown.src = 'graphics2/4.png';
+            const mroom1 = new Image();
+            mroom1.src = 'graphics2/5.png';
+            const mroom2 = new Image();
+            mroom2.src = 'graphics2/6.png';
+            const tornad = new Image();
+            tornad.src = 'graphics2/7.png';
+            const menu = new Image();
+            menu.src = 'graphics2/8.png';
+            const background = new Image();
+            background.src = 'graphics2/9.png';
+            const instructions = new Image();
+            instructions.src = 'graphics2/10.png';
+
+            var winner;
+            //==================================================================
+
+            //======================GAME LOGIC==================================
+            //this function runs once right after the page loads (called at bottom of script)
+            //we can use it to setup starting values for our game 
+            function init() {
+                //get the canvas reference from the HTML
+                drawer = document.getElementById('canvas').getContext('2d');
+                //store the dimensions which can be used later for things like centering text
+                WIDTH = drawer.canvas.width;
+                HEIGHT = drawer.canvas.height;
+                scP1 = 0;
+                scP2 = 0;
+                width1 = 30;
+                width2 = width1;
+                height1 = 40;
+                height2 = height1;
+                p1X = WIDTH / 3;
+                p2X = p1X + 200;
+                p1Y = HEIGHT / 2;
+                p2Y = p1Y;
+                objX = Math.random() * (WIDTH - 40) + 20;
+                objY = Math.random() * (HEIGHT - 40) + 20;
+                p1Speed = 3;
+                p2Speed = 3;
+                size1 = 50;
+                size2 = 50;
+                //start the main drawing loop
+                requestAnimationFrame(draw);
+            }
+
+            //main game loop
+            //runs repeatedly and allows animation
+            function draw() {
+                //start fresh
+                clear();
+                if(gameStage === 0){
+                    drawer.drawImage(menu, 0, 0);
+                }
+                else if(gameStage === 3){
+                    drawer.drawImage(instructions, 0, 0);
+                }
+                //if the game stage is 1 - run the actual game
+                else if (gameStage === 1) {
+                    //score board
+                    drawer.fillStyle = "#ffffff";
+                    drawer.font = "40px Verdana";
+                    drawer.fillText("P1 vs P2", 10, 50);
+                    drawer.fillText(scP1 + "\t\t\t\t\t\t\t" + scP2, 10, 100);
+
+                    //always detect whether player has touched the point-scoring object
+                    hit = collision(p1X, p1Y, width1, height1, objX - 10, objY - 10, 20, 20);
+                    hit2 = collision(p2X, p2Y, width2, height2, objX - 10, objY - 10, 20, 20);
+
+                    //if either of those becomes true:
+                    if (hit) {
+                        scP1 += 1; //add one score for player 1
+                        objX = WIDTH + 10; //move the point-scoring object off screen
+                    }
+
+                    if (hit2) {
+                        scP2 += 1;
+                        objX = WIDTH + 10;
+                    }
+
+                    //display object
+                    obj1();
+
+                    //change the speed (and direction) at random   
+                    if (Math.floor(Math.random() * 100) === 1 && objX > 0 && objX < WIDTH && objY > 0 && objY < HEIGHT) {
+                        objSpX = Math.random() * 4 - 2;
+                        objSpY = Math.random() * 4 - 4;
+                    }
+                    if (!mushActive) {
+
+                        if (Math.floor(Math.random() * 600) === 1) {
+                            mushActive = true;
+                            mushTimer = 1200; // Lasts 5 seconds
+                            mushX = Math.random() * (WIDTH - 40) + 20;
+                            mushY = Math.random() * (HEIGHT - 40) + 20;
+                        }
+                    } else {
+                        var quality = speedBoost(mushX, mushY); // Draw speed boost at its spot
+                        boost = collision(p1X, p1Y, width1, height1, mushX, mushY, 70, 70);// Check tornado collision here...
+                        boost2 = collision(p2X, p2Y, width2, height2, mushX, mushY, 70, 70);
+                        if (boost) {
+                            if (quality === 1) {
+                                p1Speed = p1Speed * 4;
+                                size1 = size1 / 2;
+                                width1 = 15;
+                                height1 = 20;
+                            } else if (quality === 2) {
+                                p1Speed = p1Speed / 4;
+                                size1 = size1 * 2;
+                                width1 = 80;
+                                height1 = 80;
+                            }
+                            mushX = WIDTH + 50;
+                        }
+                        if (boost2) {
+                            if (quality === 1) {
+                                p2Speed = p2Speed * 4;
+                                size2 = size2 / 2;
+                                width2 = 15;
+                                height2 = 20;
+                            } else if (quality === 2) {
+                                p2Speed = p2Speed / 4;
+                                size2 = size2 * 2;
+                                width2 = 80;
+                                height2 = 80;
+                            }
+                            mushX = WIDTH + 50;
+                        }
+                        mushTimer--;
+                        if (mushTimer <= 0) {
+                            mushActive = false;
+                            mushX = WIDTH + 50;
+                            size1 = 50;
+                            size2 = 50;
+                            width1 = 30;
+                            width2 = 30;
+                            height1 = 40;
+                            height2 = 40;
+                        }
+                    }
+
+                    if (!torActive) {
+
+                        if (Math.floor(Math.random() * 600) === 1) {
+                            torActive = true;
+                            torTimer = 600; // Lasts 5 seconds
+                            torY = Math.random() * (HEIGHT - 250) + 20;
+                            torX += 4;
+                        }
+
+                    } else {
+
+                        stuck = collision(p1X, p1Y, width1, height1, torX, torY, 100, 100);// Check tornado collision here...
+                        stuck2 = collision(p2X, p2Y, width2, height2, torX, torY, 100, 100);
+                        if (stuck) {
+                            p1Speed = 0;
+                            p1X = torX;
+                            if (torX > WIDTH) {
+                                p1X = WIDTH / 3;
+                                p1Y = HEIGHT / 2;
+                                p1Speed = 3;
+
+                            }
+                        }
+                        if (stuck2) {
+                            p2Speed = 0;
+                            p2X = torX;
+                            if (torX > WIDTH) {
+                                p2X = WIDTH / 3 + 200;
+                                p2Y = HEIGHT / 2;
+                                p2Speed = 3;
+                            }
+                        }
+                        tornado(torY); // Draw tornado at its spot
+                        torTimer--;
+                        if (torTimer <= 0) {
+                            torActive = false;
+                            torX = WIDTH + 50;
+                            p1Speed = 3;
+                            p2Speed = 3;
+                        }
+                    }
+
+                    //if score becomes 8, game over
+                    if (scP1 === 8 || scP2 === 8) {
+                        gameStage = 2;
+                        if (scP1 === 8) {
+                            winner = "Player 1";
+
+                        } else {
+                            winner = "Player 2";
+                        }
+                    }
+                    //display player 1
+                    p1();
+                    //display player 2
+                    p2();
+                }
+                //show this if there is a winner
+                else if (gameStage === 2) {
+                    drawer.fillText("WINNER:" + winner, WIDTH / 2, HEIGHT / 2);
+                    drawer.fillText("Press M to return to menu\nPress Space Bar to Play Again" + winner, WIDTH / 2, HEIGHT / 2 + 50);
+                    
+                    if (winner === "Player 1") {
+                        drawer.drawImage(img, -50, 30, 500, 500);
+                    } else {
+                        drawer.drawImage(img2, -50, 30, 500, 500);
+                    }
+                    drawer.drawImage(crown, 100, 20, 200, 200);
+                }
+
+                //TODO CODE MAIN GAME HERE
+                //Some tips:
+                //1. Use functions to break it down
+                //2. Use a game state variable to track what phase the game is in
+                //3. Comment your code as you go along
+
+                //re run this function (i.e. make it loop)
+                requestAnimationFrame(draw);
+            }
+            //==========================DRAWING HELPERS=========================
+            //there are many more drawing commands available: https://www.w3schools.com/jsref/api_canvas.asp
+
+            //this function draws a circle centered at x,y with a radius of r
+            function circle(x, y, r) {
+                drawer.beginPath();
+                //Math.PI is 180 degrees
+                drawer.arc(x, y, r, 0, Math.PI * 2, true);
+                drawer.closePath();
+                drawer.fill();
+            }
+
+            //this function draws a rectangle with the top left corner at x,y
+            //and a width of w and a height of h 
+            function rect(x, y, w, h) {
+                drawer.beginPath();
+                drawer.rect(x, y, w, h);
+                drawer.closePath();
+                drawer.fill();
+            }
+
+            //===================Functions====================================
+            //fills the screen with black (i.e. erases everything)
+            function clear() {
+                drawer.drawImage(background, 0, 0);
+            }
+
+            //check if object collides/overlaps the pixels of another object, return a boolean to activate a different part of code
+            function collision(playerX, playerY, playerW, playerH, itemX, itemY, itemW, itemH) {
+                if (playerX + playerW >= itemX && playerX <= itemX + itemW && playerY + playerH >= itemY && playerY <= itemY + itemH) {
+                    return true;
+                } else {
+                    return false;
+                }
+
+            }
+
+            //create a circular object that floats around the screen    
+            function obj1() {
+                drawer.fillStyle = "#ffff00";
+                circle(objX, objY, 10);
+                objX += objSpX;
+                objY += objSpY;
+                if (objX + 10 > WIDTH || objX - 10 < 0) {
+                    objSpX = -objSpX;
+                }
+                if (objY + 10 > HEIGHT || objY - 10 < 0) {
+                    objSpY = -objSpY;
+                }
+                drawer.drawImage(img3, objX - 15, objY - 15, 30, 30);
+                //make object spawn at random location after some time when collision has occured or if it gets stuck in wall
+                if (objX > WIDTH) {
+                    var respawn = Math.floor(Math.random() * 100);
+                    if (respawn === 1) {
+                        objX = Math.random() * (WIDTH - 40) + 20;
+                        objY = Math.random() * (HEIGHT - 40) + 20;
+                    }
+                }
+
+            }
+
+            //creates a rectangular object that user can control
+            function p1() {
+                drawer.fillStyle = "#ff0000"; // red
+                rect(p1X, p1Y, width1, height1);
+                drawer.drawImage(img, p1X - 10, p1Y - 8, size1, size1);
+            }
+
+            //creates a rectangular object that user can control
+            function p2() {
+                drawer.fillStyle = "#00ff00"; //blue
+                rect(p2X, p2Y, width2, height2);
+                drawer.drawImage(img2, p2X - 10, p2Y - 8, size2, size2);
+            }
+
+            //creates a musheroom image that holds a certain quality
+            function speedBoost(x, y) {
+                var quality = Math.floor(Math.random() * 2) + 1;
+                if (quality === 1) {
+                    drawer.fillStyle = "#ffff00";
+                    rect(x, y, 50, 50);
+                    drawer.drawImage(mroom1, x - 13, y - 10, 70, 70); //test
+
+                } else {
+                    drawer.fillStyle = "#ffff00";
+                    rect(x, y, 50, 50);
+                    drawer.drawImage(mroom2, x - 13, y - 10, 70, 70);
+
+                }
+                return quality;
+            }
+
+            //creates a tornado
+            function tornado(y) {
+                torX += 4;
+                if (torX > WIDTH + 40) {
+                    torY += 50;
+                    torX = -40;
+                }
+                drawer.fillStyle = "#ffff00";
+                rect(torX, y, 100, 100);
+                drawer.drawImage(tornad, torX, y, 100, 100);
+
+
+            }
+
+            //===========================USER INPUT=============================
+            //this function runs when a key is pressed down
+            function onKeyDown(evt) {
+                //check which key is pressed
+                //maybe update some global variables?
+                //other codes can be found here:https://www.toptal.com/developers/keycode
+                if (evt.keyCode === 87) {
+                    console.log("W KEY IS DOWN");
+                    p1Y -= p1Speed;
+                }
+                if (evt.keyCode === 83) {
+                    console.log("S KEY IS DOWN");
+                    p1Y += p1Speed;
+                }
+                if (evt.keyCode === 38) {
+                    console.log("UP ARROW KEY IS DOWN");
+                    p2Y -= p2Speed;
+                }
+                if (evt.keyCode === 40) {
+                    console.log("DOWN ARROW KEY IS DOWN");
+                    p2Y += p2Speed;
+                }
+                if (evt.keyCode === 65) {
+                    console.log("A KEY IS DOWN");
+                    p1X -= p1Speed;
+                }
+                if (evt.keyCode === 68) {
+                    console.log("D KEY IS DOWN");
+                    p1X += p1Speed;
+                }
+                if (evt.keyCode === 37) {
+                    console.log("LEFT KEY IS DOWN");
+                    p2X -= p2Speed;
+                }
+                if (evt.keyCode === 39) {
+                    console.log("RIGHT KEY IS DOWN");
+                    p2X += p2Speed;
+                }
+                if (evt.keyCode === 77) {
+                    console.log("M KEY IS DOWN");
+                    gameStage = 0;
+                }
+                if (evt.keyCode === 73) {
+                    console.log("I KEY IS DOWN");
+                    if (gameStage === 0) {
+                        gameStage = 3;
+                    }
+                }
+                if (evt.keyCode === 32) {
+                    console.log("SPACE KEY IS DOWN");
+                    if (gameStage === 0 || gameStage === 2 || gameStage === 3) {
+                        gameStage = 1;
+                    }
+                }
+
+            }
+
+            //this function runs when a key is released
+            function onKeyUp(evt) {
+                //check which key is released
+                //maybe update some global variables?
+                //other codes can be found here:https://www.toptal.com/developers/keycode
+                if (evt.keyCode === 87) {
+                    console.log("W KEY IS UP");
+                }
+                if (evt.keyCode === 83) {
+                    console.log("S KEY IS UP");
+                }
+                if (evt.keyCode === 38) {
+                    console.log("UP ARROW KEY IS UP");
+                }
+                if (evt.keyCode === 40) {
+                    console.log("DOWN ARROW KEY IS UP");
+                }
+                if (evt.keyCode === 32) {
+                    console.log("SPACE KEY IS UP");
+                }
+            }
+
+            function sendMenu(evt) {
+                console.log(event);
+            }
+            //==================================================================
+
+
+            //===========================SETUP CODE=============================
+            //give the canvas focus so that key presses register
+            document.getElementById('canvas').focus();
+            //call the init function when the page loads, it will then start the main game loop
+            window.addEventListener("load", init, false);
+            //call the key press functions when keys are pressed
+            window.addEventListener("keydown", onKeyDown, false);
+            window.addEventListener("keyup", onKeyUp, false);
+
+            //==================================================================
+        </script>
+
+    </body>
+
+</html>
